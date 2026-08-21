@@ -22,7 +22,7 @@ fn hdr_size() comptime_int {
 
 // schema in bits: [2b Version][1b MsgType][5b CTRL data][16b pay len][...]
 pub const Header = packed struct(u24) {
-    // the order here is critical: packed structs are ordered from LSB onward
+    // the order here is critical: packed structs are ordered from LSB to MSB
     // ctrl and version in this order puts [version][ctrl] inside the byte
     // because of little endian, this maps nicely on the wire as the first byte in the right order
     ctrl: CTRL,
@@ -160,28 +160,7 @@ pub const Message = struct {
         return @bitCast(hdr_int);
     }
 
-    pub fn print(self: Message) void {
-        const hdr = self.header();
-        const pay = self.payload();
-        std.debug.print("version={}, ctrl={}, pay_len={}: ", .{ hdr.version, hdr.ctrl, hdr.pay_len });
-        var bytes_printed = hdr.pay_len;
-
-        while (bytes_printed > 0) {
-            const du = DataUnit.decode(pay[bytes_printed..pay.len]) catch unreachable;
-            switch (du) {
-                .String => |*v| std.debug.print("String, len = {}: {s}, ", .{ v.s_len, v.data[0..v.s_len] }),
-                .Integer => |v| std.debug.print("Integer: {}, ", .{v}),
-                .Float => |v| std.debug.print("Float: {}, ", .{v}),
-                .Boolean => |v| std.debug.print("Bool: {}, ", .{v}),
-                else => unreachable,
-            }
-
-            bytes_printed += @intCast(du.len());
-        }
-        std.debug.print("\n", .{});
-        return;
-    }
-
+    
     pub fn print_info(self: Message, msg: ?[]const u8) void {
         if (msg) |m| {
             std.log.info("{s}", .{m});
