@@ -134,7 +134,7 @@ pub const DataUnit = union(DataType) {
             .Boolean => |v| encode_bool(out, v),
             else => {
                 @panic("not yet implemented");
-            }
+            },
         };
     }
 
@@ -144,7 +144,7 @@ pub const DataUnit = union(DataType) {
             l_err("invalid out length for string encoding\n", .{});
             return error.EncodeStringError;
         }
-        out[0] = @intFromEnum(DataType.String);
+        out[0] = @backingInt(DataType.String);
         std.mem.writeInt(u16, out[1..3], slen, .big);
         @memcpy(out[3 .. 3 + slen], data[0..slen]);
         return size;
@@ -156,7 +156,7 @@ pub const DataUnit = union(DataType) {
             l_err("invalid out length for integer encoding\n", .{});
             return error.EncodeStringError;
         }
-        out[0] = @intFromEnum(DataType.Integer);
+        out[0] = @backingInt(DataType.Integer);
         std.mem.writeInt(i64, out[1 .. 1 + s_in], data, .big);
         return size;
     }
@@ -167,7 +167,7 @@ pub const DataUnit = union(DataType) {
             l_err("invalid out length for float encoding\n", .{});
             return error.EncodeStringError;
         }
-        out[0] = @intFromEnum(DataType.Float);
+        out[0] = @backingInt(DataType.Float);
         const x: i64 = @bitCast(data);
         std.mem.writeInt(i64, out[1 .. 1 + s_fl], x, .big);
         return size;
@@ -179,7 +179,7 @@ pub const DataUnit = union(DataType) {
             l_err("invalid out length for bool encoding\n", .{});
             return error.EncodeStringError;
         }
-        out[0] = @intFromEnum(DataType.Boolean);
+        out[0] = @backingInt(DataType.Boolean);
         out[1] = @intFromBool(data);
         return size;
     }
@@ -192,16 +192,13 @@ pub const DataUnit = union(DataType) {
 
             else => {
                 @panic("not supported data type yet");
-            }
+            },
         };
     }
 
-    pub fn string_to_unit(msg: []const u8,) DataUnit {
-        return .{
-            .String = .{
-                .s_len = @intCast(msg.len),
-                .data = msg.ptr
-            }
-        };
+    pub fn string_to_unit(
+        msg: []const u8,
+    ) DataUnit {
+        return .{ .String = .{ .s_len = @intCast(msg.len), .data = msg.ptr } };
     }
 };

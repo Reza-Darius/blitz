@@ -10,5 +10,3 @@ pub const DataUnit = @import("datatypes.zig").DataUnit;
 test {
     std.testing.refAllDecls(@This());
 }
-
-

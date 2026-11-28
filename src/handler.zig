@@ -112,7 +112,6 @@ pub fn handle_read(con: *Connection) void {
         parsed_requests += 1;
     }
 
-
     if (parsed_requests > 0) {
         debug("writing {} responses\n", .{parsed_requests});
         handle_write(con);

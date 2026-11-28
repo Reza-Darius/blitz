@@ -64,7 +64,6 @@ test "set, get, del" {
     try std.testing.expect(set_hdr.ctrl.msg_type == .Response);
     try std.testing.expect(set_hdr.is_ok());
 
-
     const get_req = try Message.new_request(write_buf, .Get, .string_to_unit("Key"), null);
     try writer.interface.writeAll(get_req.as_slice());
 
