@@ -191,3 +191,12 @@ pub fn epoll_mod(flag: u32, fd: sys.fd_t, epoll_fd: sys.fd_t) !void {
     const rc = sys.epoll_ctl(epoll_fd, sys.EPOLL.CTL_MOD, fd, &event);
     try check_syscall("epoll_ctrl() mod ", rc);
 }
+
+pub fn set_signals() !void {
+    var action: sys.Sigaction = undefined;
+    action.handler.handler = sys.SIG.IGN;
+    action.flags = sys.SA.RESTART;
+
+    const rc = sys.sigaction(sys.SIG.PIPE, &action, null);
+    try check_syscall("signal setter", rc);
+}

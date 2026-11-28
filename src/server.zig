@@ -40,6 +40,8 @@ pub const Server = struct {
 
     /// runs the main server loop
     pub fn run(self: *Server) !void {
+        try utils.set_signals();
+
         const li_sock = try so.get_li_socket(self.addr, .{});
         defer utils.close_fd(li_sock);
 
