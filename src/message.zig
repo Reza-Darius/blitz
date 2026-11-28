@@ -23,9 +23,9 @@ fn hdr_size() comptime_int {
 // schema in bits: [2b Version][1b MsgType][5b CTRL data][16b pay len][...]
 pub const Header = packed struct(u24) {
     // the order here is critical: packed structs are ordered from LSB to MSB
-    // ctrl and version in this order puts [version][ctrl] inside the byte
+    // fields in this order are represented [version][ctrl][pay_len] inside memory
     // because of little endian, this maps nicely on the wire as the first byte in the right order
-    ctrl: CTRL,
+    ctrl: CTRL, // LSB of the first byte
     version: Version = SUPPORTED_VERSION,
     pay_len: u16 = 0,
 
@@ -73,19 +73,19 @@ pub const CTRL = packed struct(u6) {
     };
 
     fn validate(ctrl: CTRL) MessageError!void {
-        const req_fields_len = comptime @typeInfo(RequestCMD).@"enum".fields.len;
+        const req_fields_len = comptime @typeInfo(RequestCMD).@"enum".field_names.len;
 
         inline for (0..req_fields_len) |idx| {
-            const v = @typeInfo(RequestCMD).@"enum".fields[idx].value;
+            const v = @typeInfo(RequestCMD).@"enum".field_values[idx];
             if (v != idx) {
                 @compileError("cant designate value to CTRL data field");
             }
         }
 
-        const resp_fields_len = comptime @typeInfo(ResponseCode).@"enum".fields.len;
+        const resp_fields_len = comptime @typeInfo(ResponseCode).@"enum".field_names.len;
 
         inline for (0..resp_fields_len) |idx| {
-            const v = @typeInfo(ResponseCode).@"enum".fields[idx].value;
+            const v = @typeInfo(ResponseCode).@"enum".field_values[idx];
             if (v != idx) {
                 @compileError("cant designate value to CTRL data field");
             }
@@ -93,13 +93,13 @@ pub const CTRL = packed struct(u6) {
 
         switch (ctrl.msg_type) {
             .Request => {
-                const i = @intFromEnum(ctrl.data.Request);
+                const i = @backingInt(ctrl.data.Request);
                 if (i >= req_fields_len) {
                     return error.InvalidRequest;
                 }
             },
             .Response => {
-                const i = @intFromEnum(ctrl.data.Response);
+                const i = @backingInt(ctrl.data.Response);
                 if (i >= resp_fields_len) {
                     return error.InvalidRequest;
                 }
@@ -160,7 +160,6 @@ pub const Message = struct {
         return @bitCast(hdr_int);
     }
 
-    
     pub fn print_info(self: Message, msg: ?[]const u8) void {
         if (msg) |m| {
             std.log.info("{s}", .{m});
@@ -203,7 +202,7 @@ pub const Message = struct {
     }
 
     pub fn as_slice(self: Message) []u8 {
-        return self.data[0 .. self.len()];
+        return self.data[0..self.len()];
     }
 
     /// returns len of the entire message
@@ -364,7 +363,7 @@ test "faulty version" {
     var buf = try allocator.alloc(u8, HDR_SIZE + message.len);
     defer allocator.free(buf);
 
-    const bad_version: Version = @enumFromInt(@as(u2, 3));
+    const bad_version: Version = @fromBackingInt(@intCast(@as(u2, 3)));
     const hdr: Header = .{
         .version = bad_version,
         .ctrl = .{ .msg_type = .Request, .data = .{ .Request = .Echo } },

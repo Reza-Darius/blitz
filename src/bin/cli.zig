@@ -184,7 +184,7 @@ const CLI = struct {
             };
         }
 
-        if (std.mem.containsAtLeastScalar2(u8, arg, '.', 1)) {
+        if (std.mem.containsAtLeastScalar(u8, arg, '.', 1)) {
             if (std.fmt.parseFloat(f64, arg)) |v| {
                 return .{ .Float = v };
             } else |_| {}
